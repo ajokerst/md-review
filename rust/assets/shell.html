@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<title>MD Review</title>
+<style>__PYGMENTS__</style>
+<style>__CSS__</style>
+</head>
+<body>
+<div id="app">
+
+  <div id="toolbar">
+    <button class="tb primary" id="openbtn">Open</button>
+    <button class="tb" id="savebtn">Save</button>
+    <span id="dirty">&bull;</span>
+    <div class="sep"></div>
+    <button class="tb" id="zout">&minus;</button>
+    <span id="zoomval">100%</span>
+    <button class="tb" id="zin">+</button>
+    <button class="tb" id="zreset">Reset</button>
+    <div class="sep"></div>
+    <button class="tb" id="findbtn">Find</button>
+    <span id="findbox">
+      <input id="findinput" placeholder="Find in document">
+      <span id="findcount"></span>
+      <button class="mini" id="findprev">&uarr;</button>
+      <button class="mini" id="findnext">&darr;</button>
+      <button class="mini" id="findclose">&times;</button>
+    </span>
+    <div class="sep"></div>
+    <button class="tb" id="printbtn">Print</button>
+    <button class="tb" id="exportmd">Export MD</button>
+    <button class="tb" id="copymd">Copy MD</button>
+    <button class="tb" id="exportjson">Export JSON</button>
+    <div class="sep"></div>
+    <button class="tb" id="toggleoutline">Outline</button>
+    <button class="tb" id="togglesidebar">Comments</button>
+    <button class="tb" id="themebtn">Dark</button>
+    <div class="grow"></div>
+    <span id="docname">No document</span>
+  </div>
+
+  <div class="warnbar" id="bridgewarn"></div>
+
+  <div class="warnbar" id="warn">
+    The document has changed since this review was last saved. Annotations were
+    re-anchored where possible; any marked <b>detached</b> could not be found.
+  </div>
+
+  <div id="main">
+
+    <div id="outline">
+      <div class="outline-title">Outline</div>
+      <div id="outlinelist"><div class="empty">No document</div></div>
+      <div id="recent"></div>
+    </div>
+
+    <div id="docwrap">
+      <div id="welcome">
+        <div>
+          <h2>MD Review</h2>
+          <p>Open a markdown file, select text, right-click to comment.<br>
+             Reviews save beside the document and reload next time.</p>
+          <p style="margin-top:14px">
+            <button class="btn primary" onclick="openFile()">Open a markdown file</button>
+          </p>
+          <div class="rec" id="recent2"></div>
+        </div>
+      </div>
+      <div id="doc" style="display:none"></div>
+      <div id="printappendix"></div>
+    </div>
+
+    <div id="sidebar">
+      <div class="side-head">
+        <div class="side-title" style="padding:0 0 4px">Review</div>
+        <select class="tb" id="decision" style="width:100%">
+          <option value="none">No decision recorded</option>
+          <option value="changes">Request changes</option>
+          <option value="approve_notes">Approve with notes</option>
+          <option value="approve">Approve</option>
+        </select>
+        <div id="filters" class="side-tabs">
+          <button class="chip on" data-f="open">Open</button>
+          <button class="chip" data-f="all">All</button>
+          <button class="chip" data-f="resolved">Resolved</button>
+          <span class="grow"></span>
+          <label class="chip" style="cursor:pointer">
+            <input type="checkbox" id="exportresolved" style="vertical-align:-1px"> resolved in export
+          </label>
+        </div>
+      </div>
+
+      <div id="annlist"><div class="empty">No document open</div></div>
+
+      <div id="globalwrap">
+        <button class="side-title" id="gwtoggle"
+          style="padding:0 0 4px;width:100%;text-align:left">General feedback &amp; summary &#9662;</button>
+        <div id="gwbody">
+        <div id="globallist"></div>
+        <textarea id="gcinput" placeholder="Feedback about the whole document (Ctrl+Enter to add)"></textarea>
+        <div style="display:flex;gap:6px;margin-top:6px">
+          <button class="btn" id="gcadd">Add</button>
+        </div>
+        <div class="side-title" style="padding:10px 0 4px">Summary</div>
+        <textarea id="summary" placeholder="One-paragraph summary for the LLM (optional)"
+          style="width:100%;border:1px solid var(--line);border-radius:8px;padding:7px 9px;
+                 background:var(--bg);resize:vertical;min-height:52px;outline:none"></textarea>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <div id="statusbar">
+    <span id="count">0 annotations</span>
+    <span id="saved"></span>
+    <span class="grow" style="flex:1"></span>
+    <span id="docpath"></span>
+  </div>
+</div>
+
+<div id="ctx"></div>
+
+<div id="pop">
+  <h4 id="poptitle">Comment</h4>
+  <div id="popquote"></div>
+  <textarea id="popbody" placeholder="Your comment..."></textarea>
+  <div class="replhint" id="replhint">Replacement text</div>
+  <textarea id="poprepl" rows="3"></textarea>
+  <div id="poplabels"></div>
+  <div class="pop-acts">
+    <button class="btn" id="popcancel">Cancel</button>
+    <button class="btn primary" id="popsave">Save <span style="opacity:.7;font-size:11px">Ctrl+Enter</span></button>
+  </div>
+</div>
+
+<div id="lightbox">
+  <div id="lbbar">
+    <span id="lbtitle">Preview</span>
+    <span class="grow" style="flex:1"></span>
+    <button id="lbout" title="Zoom out">&minus;</button>
+    <span id="lbval">100%</span>
+    <button id="lbin" title="Zoom in">+</button>
+    <button id="lbfit" title="Fit to window">Fit</button>
+    <button id="lb100" title="Actual size">100%</button>
+    <button id="lbsrc" title="View the diagram source">Source</button>
+    <button id="lbclose" title="Close (Esc)">&times;</button>
+    <span id="lbhint">scroll to zoom &middot; drag to pan &middot; double-click to fit</span>
+  </div>
+  <div id="lbstage"><div id="lbinner"></div></div>
+</div>
+
+<div id="srcpanel">
+  <header>
+    <span id="srctitle">Diagram source</span>
+    <span class="grow" style="flex:1"></span>
+    <button class="mini" id="srccopy">Copy</button>
+    <button class="mini" id="srcclose">&times;</button>
+  </header>
+  <pre id="srcbody"></pre>
+</div>
+
+<div id="toast"></div>
+
+<script>__JS__</script>
+</body>
+</html>

@@ -1,0 +1,416 @@
+
+:root{
+  --bg:#f4f4f4; --panel:#ffffff; --ink:#1d1d1d; --muted:#666666; --line:#e2e2e2;
+  --accent:#45474a; --accent-ink:#ffffff; --accent-soft:#ececec;
+  --hl-comment:#fde68a; --hl-replace:#bfdbfe; --hl-delete:#fecaca; --hl-praise:#bbf7d0;
+  --hl-question:#ddd6fe;
+  --shadow:0 1px 2px rgba(16,24,40,.06),0 8px 24px rgba(16,24,40,.08);
+  --radius:10px;
+}
+[data-theme="dark"]{
+  --bg:#171717; --panel:#1f1f1f; --ink:#e7e7e7; --muted:#a6a6a6; --line:#343434;
+  --accent:#c6c6c6; --accent-ink:#151515; --accent-soft:#303030;
+  --hl-comment:#5c4a12; --hl-replace:#15375f; --hl-delete:#5a1f22; --hl-praise:#17401f;
+  --hl-question:#342a5e;
+  --shadow:0 1px 2px rgba(0,0,0,.4),0 8px 24px rgba(0,0,0,.4);
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;overflow:hidden}
+/* Belt and braces against a renderer dumping an error graphic into <body>:
+   the app must never be scrollable out of view. */
+#mmdsandbox{position:absolute;width:0;height:0;overflow:hidden;visibility:hidden;
+  pointer-events:none;top:0;left:-9999px}
+body > div[id^="dmmd"], body > div[id^="mmd"]:not(#mmdsandbox){display:none !important}
+body{
+  font:14px/1.5 -apple-system,"Segoe UI",Roboto,Inter,Helvetica,Arial,sans-serif;
+  background:var(--bg); color:var(--ink); overflow:hidden;
+  -webkit-font-smoothing:antialiased;
+}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+input,textarea,select{font:inherit;color:inherit}
+
+/* ---------- layout ---------- */
+#app{display:flex;flex-direction:column;height:100%}
+#toolbar{
+  display:flex;align-items:center;gap:6px;padding:8px 10px;
+  background:var(--panel);border-bottom:1px solid var(--line);flex:0 0 auto;
+  user-select:none;
+}
+#main{flex:1 1 auto;display:flex;min-height:0}
+#outline{
+  width:240px;flex:0 0 auto;background:var(--panel);border-right:1px solid var(--line);
+  overflow:auto;padding:12px 8px;
+}
+#outline.hidden,#sidebar.hidden{display:none}
+#docwrap{flex:1 1 auto;overflow:auto;padding:28px 20px 120px;position:relative}
+#sidebar{
+  width:360px;flex:0 0 auto;background:var(--panel);border-left:1px solid var(--line);
+  overflow:auto;display:flex;flex-direction:column;
+}
+#statusbar{
+  flex:0 0 auto;display:flex;align-items:center;gap:14px;padding:5px 12px;
+  background:var(--panel);border-top:1px solid var(--line);
+  color:var(--muted);font-size:12px;user-select:none;
+}
+
+/* ---------- toolbar bits ---------- */
+.tb{
+  display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border-radius:8px;
+  border:1px solid transparent;white-space:nowrap;
+}
+.tb:hover{background:var(--accent-soft)}
+.tb.primary{background:var(--accent);color:var(--accent-ink)}
+.tb.primary:hover{filter:brightness(1.08)}
+.tb.on{background:var(--accent-soft);border-color:var(--accent)}
+.sep{width:1px;height:22px;background:var(--line);margin:0 4px}
+.grow{flex:1 1 auto}
+#zoomval{min-width:46px;text-align:center;color:var(--muted);font-variant-numeric:tabular-nums}
+#docname{font-weight:600;max-width:320px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#dirty{color:var(--accent);font-size:18px;line-height:1;opacity:0}
+#dirty.on{opacity:1}
+select.tb{border:1px solid var(--line);background:var(--panel);padding:6px 8px}
+#findbox{
+  display:none;align-items:center;gap:6px;border:1px solid var(--line);
+  border-radius:8px;padding:2px 6px;background:var(--panel);
+}
+#findbox.on{display:inline-flex}
+#findinput{border:0;outline:0;background:none;width:160px;padding:4px}
+#findcount{color:var(--muted);font-size:12px;min-width:56px;text-align:right}
+
+/* ---------- document ---------- */
+#doc{
+  max-width:860px;margin:0 auto;background:var(--panel);color:var(--ink);
+  padding:56px 64px;border-radius:var(--radius);box-shadow:var(--shadow);
+  font-size:17px;line-height:1.68;
+}
+#doc h1,#doc h2,#doc h3,#doc h4{line-height:1.3;margin:1.6em 0 .6em;font-weight:650}
+#doc h1{font-size:1.9em;margin-top:0}
+#doc h2{font-size:1.45em;border-bottom:1px solid var(--line);padding-bottom:.25em}
+#doc h3{font-size:1.2em}
+#doc p{margin:0 0 1em}
+#doc ul,#doc ol{margin:0 0 1em;padding-left:1.6em}
+#doc li{margin:.25em 0}
+#doc blockquote{
+  margin:1em 0;padding:.4em 1em;border-left:3px solid var(--accent);
+  color:var(--muted);background:var(--accent-soft);border-radius:0 6px 6px 0;
+}
+#doc code{
+  font-family:"Cascadia Code",Consolas,"SF Mono",Menlo,monospace;font-size:.88em;
+  background:var(--bg);padding:.15em .38em;border-radius:5px;
+}
+#doc pre{
+  background:var(--bg);padding:14px 16px;border-radius:8px;overflow:auto;
+  border:1px solid var(--line);
+}
+#doc pre code{background:none;padding:0}
+/* Wide tables scroll inside their own box instead of stretching the whole page. */
+#doc .table-wrap{overflow-x:auto;max-width:100%;margin:1em 0}
+#doc .table-wrap > table{margin:0}
+#doc table{border-collapse:collapse;width:100%;margin:1em 0;font-size:.95em}
+#doc th,#doc td{border:1px solid var(--line);padding:7px 10px;text-align:left}
+#doc th{background:var(--bg);font-weight:650}
+#doc img{max-width:100%;height:auto}
+#doc hr{border:0;border-top:1px solid var(--line);margin:2em 0}
+#doc a{color:var(--accent)}
+.raw-fallback{white-space:pre-wrap}
+
+/* ---------- diagrams and images as comment targets ---------- */
+/* The diagram lives in a shadow root. Shadow content is invisible to textContent,
+   TreeWalker and Range, so the SVG's labels cannot disturb annotation offsets. */
+#doc .mermaid-block{
+  display:block;margin:1.4em 0;padding:10px;border:1px solid var(--line);
+  border-radius:10px;background:var(--panel);position:relative;overflow:auto;
+}
+#doc .mermaid-block[data-state="pending"]::before,
+#doc .mermaid-block[data-state="loading"]::before{
+  content:"Rendering diagram...";color:var(--muted);font-size:13px;display:block;padding:18px;
+  text-align:center;
+}
+#doc .mermaid-block[data-state="error"],
+#doc .mermaid-block[data-state="unavailable"]{
+  border-style:dashed;padding:16px;
+}
+/* Plain quotes on purpose: a CSS hex escape swallows the space that follows it,
+   which glued the words together in the rendered message. */
+#doc .mermaid-block[data-state="error"]::before{
+  content:"Mermaid could not draw this diagram. Use the Source button to read it.";
+  color:#b4530a;font-size:13px;display:block;
+}
+#doc .mermaid-block[data-state="unavailable"]::before{
+  content:"Mermaid diagram (library not loaded). Use the Source button to read it.";
+  color:var(--muted);font-size:13px;display:block;
+}
+[data-theme="dark"] #doc .mermaid-block[data-state="error"]::before{color:#f0a868}
+
+.blocktools{
+  position:absolute;top:6px;right:6px;display:flex;gap:4px;opacity:0;transition:.12s;z-index:2;
+}
+#doc .mermaid-block:hover .blocktools,
+#doc .img-wrap:hover .blocktools,
+.blocktools:focus-within{opacity:1}
+.blocktools button{
+  font-size:11px;padding:3px 8px;border-radius:6px;border:1px solid var(--line);
+  background:var(--panel);color:var(--muted);
+}
+.blocktools button::after{content:attr(data-lbl)}
+.blocktools button:hover{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+
+#doc .img-wrap{display:inline-block;position:relative;max-width:100%}
+#doc .img-missing{
+  display:inline-block;min-width:200px;padding:14px 16px;border:1px dashed var(--line);
+  border-radius:8px;background:var(--bg);color:var(--muted);font-size:13px;vertical-align:middle;
+}
+#doc .img-missing::before{content:"Image not found: " attr(data-src)}
+#doc img[data-imgstatus="remote"]{outline:1px dashed var(--line);outline-offset:2px}
+
+/* An annotated diagram or image: a ring plus a numbered badge, no text inserted. */
+#doc [data-key].blk-anno{box-shadow:0 0 0 2px var(--accent) inset;border-radius:10px}
+#doc [data-key].blk-anno.k-delete{box-shadow:0 0 0 2px #e05a5a inset}
+#doc [data-key].blk-anno.k-praise{box-shadow:0 0 0 2px #35a35a inset}
+#doc [data-key].blk-anno.blk-resolved{box-shadow:0 0 0 2px var(--line) inset}
+#doc [data-key].blk-active{outline:2px solid var(--accent);outline-offset:2px}
+.blk-badge{
+  position:absolute;top:6px;left:6px;z-index:3;min-width:20px;height:20px;padding:0 6px;
+  border-radius:10px;background:var(--accent);color:var(--accent-ink);font-size:11px;font-weight:700;
+  display:grid;place-items:center;cursor:pointer;
+}
+.blk-badge::after{content:attr(data-n)}
+.blk-badge.resolved{background:var(--muted)}
+.blk-badge.filtered{display:none}
+
+/* ---------- lightbox: enlarge a diagram or image ---------- */
+/* Lives at body level, outside #doc, so nothing it renders can touch the
+   character offsets the annotation anchors are measured against. */
+#lightbox{
+  position:fixed;inset:0;z-index:120;background:#0d0d0d;
+  display:none;flex-direction:column;
+}
+#lightbox.on{display:flex}
+#lbbar{
+  flex:0 0 auto;display:flex;align-items:center;gap:6px;padding:10px 14px;
+  background:#1a1a1a;border-bottom:1px solid #2f2f2f;color:#f4f4f4;font-size:13px;
+}
+#lbtitle{font-weight:650;max-width:40vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#lbbar button{
+  padding:5px 11px;border-radius:7px;border:1px solid rgba(255,255,255,.25);
+  color:#f4f4f4;background:rgba(255,255,255,.06);font-size:13px;
+}
+#lbbar button:hover{background:rgba(255,255,255,.18)}
+#lbval{min-width:54px;text-align:center;font-variant-numeric:tabular-nums;opacity:.85}
+#lbhint{opacity:.6;font-size:12px;margin-left:8px}
+#lbstage{
+  flex:1 1 auto;overflow:hidden;position:relative;cursor:grab;
+  display:grid;place-items:center;
+}
+#lbstage.dragging{cursor:grabbing}
+#lbinner{transform-origin:0 0;will-change:transform;position:absolute;top:0;left:0}
+#lbinner svg{max-width:none !important;width:auto;height:auto;display:block}
+#lbinner img{display:block;image-rendering:auto}
+/* The diagram is drawn for the app's current theme, so the mat behind it has to
+   match, otherwise a dark-theme diagram lands on white and is unreadable. */
+#lbinner > .lbwhite{background:#fff;padding:20px;border-radius:12px;
+  box-shadow:0 10px 40px rgba(0,0,0,.5)}
+[data-theme="dark"] #lbinner > .lbwhite{background:#1f1f1f}
+
+/* ---------- diagram source panel ---------- */
+#srcpanel{
+  position:fixed;z-index:75;right:24px;bottom:24px;width:520px;max-width:calc(100vw - 48px);
+  max-height:60vh;background:var(--panel);border:1px solid var(--line);border-radius:12px;
+  box-shadow:var(--shadow);display:none;flex-direction:column;
+}
+#srcpanel.on{display:flex}
+#srcpanel header{
+  display:flex;align-items:center;gap:8px;padding:9px 12px;border-bottom:1px solid var(--line);
+  font-size:13px;font-weight:650;
+}
+#srcpanel pre{
+  margin:0;padding:12px;overflow:auto;font-family:Consolas,monospace;font-size:12.5px;
+  white-space:pre;flex:1 1 auto;
+}
+
+/* ---------- highlights ---------- */
+mark.anno{background:var(--hl-comment);color:inherit;border-radius:3px;padding:.05em 0;cursor:pointer;
+  box-shadow:inset 0 -2px 0 rgba(0,0,0,.08)}
+mark.anno.k-replace{background:var(--hl-replace)}
+mark.anno.k-delete{background:var(--hl-delete);text-decoration:line-through;
+  text-decoration-color:rgba(190,30,30,.6)}
+mark.anno.k-praise{background:var(--hl-praise)}
+mark.anno.k-question{background:var(--hl-question)}
+mark.anno.resolved{background:transparent;box-shadow:inset 0 -2px 0 var(--line);opacity:.65}
+mark.anno.active{outline:2px solid var(--accent);outline-offset:1px}
+/* Filtered-out annotations must keep their TEXT visible - the mark wraps document
+   content, so display:none here would delete the passage from the page. */
+mark.anno.filtered{background:none !important;box-shadow:none !important;
+  text-decoration:none !important;cursor:auto;outline:none !important}
+mark.find{background:#ffd54a;color:#111}
+mark.find.cur{background:#ff8a3d;color:#111}
+sup.anno-num{
+  font-size:.62em;font-weight:700;color:var(--accent-ink);background:var(--accent);
+  border-radius:8px;padding:1px 5px;margin-left:2px;cursor:pointer;vertical-align:super;
+}
+/* The digit is generated content on purpose: it must NOT appear in textContent or
+   Range.toString(), or it would shift every character offset the anchoring uses. */
+sup.anno-num::after{content:attr(data-n)}
+sup.anno-num.resolved{background:var(--muted)}
+sup.anno-num.filtered{display:none}
+
+/* ---------- outline ---------- */
+.outline-title,.side-title{
+  font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);
+  padding:4px 8px 8px;font-weight:700;
+}
+.o-item{display:block;width:100%;text-align:left;padding:5px 8px;border-radius:6px;
+  color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  border-left:2px solid transparent;transition:background .12s,color .12s}
+.o-item:hover{background:var(--accent-soft)}
+.o-item.current{background:var(--accent-soft);color:var(--accent);font-weight:650;
+  border-left-color:var(--accent)}
+.o-h1{font-weight:650}
+.o-h2{padding-left:18px}
+.o-h3{padding-left:30px;color:var(--muted)}
+.o-h4,.o-h5,.o-h6{padding-left:42px;color:var(--muted);font-size:13px}
+
+/* ---------- sidebar ---------- */
+.side-head{padding:10px 12px 6px;border-bottom:1px solid var(--line)}
+.side-tabs{display:flex;gap:4px;margin-top:6px}
+.chip{
+  padding:4px 10px;border-radius:999px;border:1px solid var(--line);
+  font-size:12px;color:var(--muted);
+}
+.chip.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+#annlist{flex:1 1 auto;overflow:auto;padding:10px}
+.card{
+  border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:10px;
+  background:var(--panel);
+}
+.card.active{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft)}
+.card.resolved{opacity:.6}
+.card.orphan{border-style:dashed}
+.card-top{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.badge{
+  min-width:22px;height:22px;border-radius:11px;background:var(--accent);color:var(--accent-ink);
+  font-size:11px;font-weight:700;display:grid;place-items:center;padding:0 6px;
+}
+.badge.resolved{background:var(--muted)}
+.kind{font-size:12px;font-weight:650}
+.kind.k-delete{color:#c0392b}.kind.k-replace{color:#2563eb}
+.kind.k-praise{color:#15803d}.kind.k-question{color:#7c3aed}
+[data-theme="dark"] .kind.k-delete{color:#f28b82}[data-theme="dark"] .kind.k-replace{color:#8ab4f8}
+[data-theme="dark"] .kind.k-praise{color:#6fcf8e}[data-theme="dark"] .kind.k-question{color:#c4a7ff}
+.card-quote{
+  font-size:12.5px;color:var(--muted);border-left:3px solid var(--line);
+  padding-left:8px;margin:0 0 7px;max-height:64px;overflow:hidden;font-style:italic;
+}
+.card-body{white-space:pre-wrap;margin:0 0 7px}
+.card-repl{
+  white-space:pre-wrap;font-family:Consolas,monospace;font-size:12.5px;
+  background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:7px 9px;margin:0 0 7px;
+}
+.card-labels{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:6px}
+.lab{font-size:11px;padding:2px 7px;border-radius:999px;background:var(--accent-soft);color:var(--accent)}
+.card-acts{display:flex;flex-wrap:wrap;gap:4px}
+.mini{font-size:12px;padding:3px 8px;border-radius:6px;color:var(--muted)}
+.mini:hover{background:var(--accent-soft);color:var(--accent)}
+.mini.danger:hover{background:#fee;color:#c0392b}
+.replies{margin:6px 0 6px;padding-left:10px;border-left:2px solid var(--line)}
+.reply{font-size:13px;margin:4px 0;white-space:pre-wrap}
+.reply .rm{font-size:11px;color:var(--muted);margin-left:6px}
+.meta{font-size:11px;color:var(--muted);margin-top:4px}
+.empty{color:var(--muted);text-align:center;padding:40px 16px;font-size:13px}
+
+/* ---------- global comments ---------- */
+#globalwrap{border-top:1px solid var(--line);padding:10px 12px;flex:0 0 auto}
+#globallist{max-height:140px;overflow:auto;margin-bottom:6px}
+.gc{font-size:13px;padding:5px 7px;border-radius:6px;background:var(--bg);margin-bottom:4px;
+  display:flex;gap:6px;align-items:flex-start}
+.gc span{flex:1 1 auto;white-space:pre-wrap}
+#gcinput{
+  width:100%;border:1px solid var(--line);border-radius:8px;padding:7px 9px;
+  background:var(--bg);resize:vertical;min-height:46px;outline:none;
+}
+#gcinput:focus{border-color:var(--accent)}
+
+/* ---------- context menu ---------- */
+#ctx{
+  position:fixed;z-index:60;background:var(--panel);border:1px solid var(--line);
+  border-radius:10px;box-shadow:var(--shadow);padding:5px;display:none;min-width:212px;
+}
+#ctx.on{display:block}
+.ctx-item{display:flex;align-items:center;gap:9px;width:100%;text-align:left;
+  padding:7px 10px;border-radius:7px;font-size:13px}
+.ctx-item:hover{background:var(--accent-soft)}
+.ctx-item .k{margin-left:auto;color:var(--muted);font-size:11px}
+.ctx-sep{height:1px;background:var(--line);margin:4px 6px}
+
+/* ---------- popover editor ---------- */
+#pop{
+  position:fixed;z-index:70;width:360px;background:var(--panel);border:1px solid var(--line);
+  border-radius:12px;box-shadow:var(--shadow);padding:12px;display:none;
+}
+#pop.on{display:block}
+#pop h4{margin:0 0 8px;font-size:13px;display:flex;align-items:center;gap:8px}
+#popquote{
+  font-size:12px;color:var(--muted);font-style:italic;border-left:3px solid var(--accent);
+  padding-left:8px;margin-bottom:8px;max-height:60px;overflow:auto;
+}
+#pop textarea{
+  width:100%;border:1px solid var(--line);border-radius:8px;padding:8px;background:var(--bg);
+  resize:vertical;outline:none;min-height:74px;
+}
+#pop textarea:focus{border-color:var(--accent)}
+#poprepl{display:none;margin-top:8px;font-family:Consolas,monospace;font-size:13px}
+#poprepl.on{display:block}
+.replhint{display:none;font-size:11px;color:var(--muted);margin:6px 0 2px}
+.replhint.on{display:block}
+#poplabels{display:flex;flex-wrap:wrap;gap:5px;margin:9px 0}
+.lchip{font-size:11px;padding:3px 9px;border-radius:999px;border:1px solid var(--line);color:var(--muted)}
+.lchip.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.pop-acts{display:flex;gap:6px;justify-content:flex-end;margin-top:6px}
+.btn{padding:6px 14px;border-radius:8px;border:1px solid var(--line);font-size:13px}
+.btn:hover{background:var(--accent-soft)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn.primary:hover{filter:brightness(1.08)}
+
+/* ---------- toast + welcome ---------- */
+#toast{
+  position:fixed;bottom:44px;left:50%;transform:translateX(-50%) translateY(20px);
+  background:#111;color:#fff;padding:9px 16px;border-radius:999px;font-size:13px;
+  opacity:0;pointer-events:none;transition:.18s;z-index:90;
+}
+#toast.on{opacity:.95;transform:translateX(-50%) translateY(0)}
+#welcome{display:grid;place-items:center;height:100%;text-align:center;color:var(--muted)}
+#welcome h2{color:var(--ink);margin:0 0 6px;font-size:20px}
+#welcome .rec{margin-top:18px;text-align:left;max-width:520px}
+#welcome .rec button{
+  display:block;width:100%;text-align:left;padding:7px 10px;border-radius:7px;
+  font-size:13px;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap
+}
+#welcome .rec button:hover{background:var(--accent-soft)}
+.warnbar{
+  background:#fff4d6;color:#7a5200;border-bottom:1px solid #f0d89a;
+  padding:6px 12px;font-size:12.5px;display:none
+}
+.warnbar.on{display:block}
+[data-theme="dark"] .warnbar{background:#3d3111;color:#f0d89a;border-color:#584618}
+
+/* ---------- print ---------- */
+#printappendix{display:none}
+@media print{
+  #toolbar,#outline,#sidebar,#statusbar,#ctx,#pop,#toast,#findbox,.warnbar{display:none !important}
+  html,body{overflow:visible;background:#fff}
+  #docwrap{overflow:visible;padding:0}
+  #doc{color:#000;box-shadow:none;max-width:none;padding:0;font-size:11.5pt;border-radius:0;
+       zoom:1 !important;width:auto !important}
+  #main{display:block}
+  mark.anno{background:none !important;box-shadow:inset 0 -2px 0 #999 !important;
+    text-decoration:none !important}
+  sup.anno-num{background:#000 !important;color:#fff !important}
+  #printappendix{display:block;page-break-before:always;margin-top:24px}
+  #printappendix h2{font-size:15pt;border-bottom:1px solid #999}
+  .blocktools,#srcpanel,#lightbox{display:none !important}
+  #doc .mermaid-block{border:1px solid #ccc;page-break-inside:avoid}
+  #doc [data-key].blk-anno{box-shadow:none !important;border:2px solid #666 !important}
+  .blk-badge{background:#000 !important;color:#fff !important}
+  .pa{margin:0 0 12px;page-break-inside:avoid}
+  .pa .pq{font-style:italic;color:#444;border-left:2px solid #bbb;padding-left:8px;margin:2px 0}
+}

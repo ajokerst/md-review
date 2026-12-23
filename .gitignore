@@ -1,0 +1,32 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+build/
+dist/
+*.spec
+
+# Rust
+rust/target/
+*.exe
+*.dll
+
+# Downloaded at run time, not shipped
+mermaid.min.js
+vendor/
+
+# Reviews and exports made with the app
+*.review.json
+*.review.json.bad-*
+*.review.json.unread-*
+*.export.md
+*.export.json
+
+# Logs, secrets, editor and OS files
+*.log
+*.tmp
+*.bak
+.env
+.DS_Store
+Thumbs.db
