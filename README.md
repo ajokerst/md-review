@@ -158,7 +158,7 @@ Short-lived `.tmp` files are used while saving.
 
 ## Known limitations
 
-- The changes in this version were tested on Linux: the built-in checks, and the Python version's page in a Chromium browser. The Windows window, file dialogs and printing were not re-tested.
+- The built-in checks and the Python version's window were tested on Windows. The Rust version was built there, but its window, the file dialogs and printing were not re-tested in this version.
 - The document is read-only. This is a review tool, not an editor.
 - You cannot comment on part of a diagram, only the whole diagram.
 - Only Mermaid diagrams are drawn. PlantUML, Graphviz and others show as code.
