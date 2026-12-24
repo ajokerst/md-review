@@ -33,7 +33,7 @@ from html import unescape
 from pathlib import Path
 
 APP_NAME = "MD Review"
-VERSION = "1.0.0"
+VERSION = "1.0.1"
 SCHEMA = "mdreview/1"
 
 DOC_EXTS = (".md", ".markdown", ".mdx", ".txt", ".mkd", ".mdown")

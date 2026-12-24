@@ -1,0 +1,39 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the Windows program
+        shell: pwsh
+        working-directory: rust
+        env:
+          RUSTFLAGS: -C target-feature=+crt-static
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          cargo build --release --locked
+          cargo install cargo-bundle-licenses --locked
+          cargo bundle-licenses --format yaml --output THIRD-PARTY-LICENSES.txt
+          $p = Start-Process target/release/mdreview.exe --selftest -Wait -PassThru
+          if ($p.ExitCode) { throw "The self-test failed with exit code $($p.ExitCode)." }
+          New-Item -ItemType Directory ../dist/mdreview | Out-Null
+          Copy-Item target/release/mdreview.exe, README.md, THIRD-PARTY-LICENSES.txt, ../LICENSE ../dist/mdreview
+          Compress-Archive ../dist/mdreview ../md-review-windows.zip
+      - name: Create the release from the changelog
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          awk -v v="${TAG#v}" '/^## /{p=($2==v); next} p' CHANGELOG.md > "$RUNNER_TEMP/notes.md"
+          test -s "$RUNNER_TEMP/notes.md"
+          gh release create "$TAG" md-review-windows.zip --title "$TAG" --notes-file "$RUNNER_TEMP/notes.md" --verify-tag

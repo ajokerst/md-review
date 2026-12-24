@@ -4,13 +4,25 @@ MD Review opens a markdown file in a reading view where you select text and atta
 
 It never writes to your markdown file. The review is saved in a separate file beside it.
 
+![A document with highlighted passages and the comments about them on the right](docs/screenshots/window.png)
+
+*Both versions show this page.*
+
+## Download
+
+1. Open [Releases](https://github.com/ajokerst/md-review/releases/latest) and download `md-review-windows.zip`.
+2. Right-click the file, click **Extract All**, click **Extract**.
+3. In the `mdreview` folder, double-click `mdreview.exe`.
+
+The program is not code-signed, so Windows may show "Windows protected your PC". Click **More info**, then **Run anyway**, only if you downloaded it from this page. This is the Rust version: one program that needs neither Python nor an installer.
+
 ## Which version to use
 
 There are two programs in this repository. They show the same page and read and write the same review files, so you can switch between them.
 
 | | Python (`mdreview.py`) | Rust (`rust/`) |
 |---|---|---|
-| You need | Python 3.9 or newer and pip packages | A Rust toolchain to build it once; no Python |
+| You need | Python 3.9 or newer and pip packages | Nothing if you use the download; a Rust toolchain to build it yourself |
 | How you run it | `python mdreview.py file.md` | `mdreview.exe file.md` |
 | Markdown engine | Python-Markdown | pulldown-cmark (a few documents render differently) |
 | Code colours in dark theme | Stay light | Follow the theme |

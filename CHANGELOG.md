@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.0.1 - 2026-12-24
 
 - The export no longer gives the wrong line number for a passage that appears more than once in the document. It used the first match; it now leaves the line number out (both programs).
 
