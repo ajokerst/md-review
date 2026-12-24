@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- The export no longer gives the wrong line number for a passage that appears more than once in the document. It used the first match; it now leaves the line number out (both programs).
+
 ## 1.0.0 - 2026-12-23 - First public version
 
 Fixes in this version (both the Python and the Rust program unless noted):

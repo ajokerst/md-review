@@ -147,6 +147,9 @@ pub fn selftest() -> i32 {
         "",
     );
     t.check("returns None for absent text", locate_line(SAMPLE, "zzz not present zzz").is_none(), "");
+    let twice = "# A\n\nThe limit is 30 seconds.\n\n# B\n\nThe limit is 30 seconds.\n";
+    t.check("no line number for text that appears twice", locate_line(twice, "limit is 30 seconds").is_none(), "");
+    t.check("two matches on one line still give the line", locate_line("x\nab ab\n", "ab") == Some(2), "");
 
     t.line("\nreview round-trip");
     let td = tempfile::tempdir().expect("tempdir");

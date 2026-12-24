@@ -1166,7 +1166,9 @@ pub fn io_kind(e: &std::io::Error) -> &'static str {
 // line location and export
 // --------------------------------------------------------------------------
 
-/// Best-effort source line number for a quoted passage.
+/// Source line number for a quoted passage. None when it is not found, or when it
+/// appears on more than one line: the review stores the text, not its place, so any
+/// number would be a guess.
 pub fn locate_line(source: &str, quote: &str) -> Option<usize> {
     static WS: OnceLock<Regex> = OnceLock::new();
     static WORD: OnceLock<Regex> = OnceLock::new();
@@ -1174,21 +1176,24 @@ pub fn locate_line(source: &str, quote: &str) -> Option<usize> {
     if q.is_empty() {
         return None;
     }
-    let mut idx = source.find(q);
-    if idx.is_none() {
+    let mut hits: Vec<usize> = source.match_indices(q).map(|(i, _)| i).collect();
+    if hits.is_empty() {
         let collapsed = WS.get_or_init(|| Regex::new(r"\s+").unwrap()).replace_all(q, " ");
-        idx = source.find(collapsed.as_ref());
+        hits = source.match_indices(collapsed.as_ref()).map(|(i, _)| i).collect();
     }
-    if idx.is_none() {
+    if hits.is_empty() {
         let words: Vec<&str> = WORD.get_or_init(|| Regex::new(r"\w+").unwrap()).find_iter(q).map(|m| m.as_str()).collect();
         if words.len() >= 3 {
             let probe = words.iter().take(8).map(|w| regex::escape(w)).collect::<Vec<_>>().join(r"\W+");
             if let Ok(re) = Regex::new(&probe) {
-                idx = re.find(source).map(|m| m.start());
+                hits = re.find_iter(source).map(|m| m.start()).collect();
             }
         }
     }
-    idx.map(|i| source[..i].matches('\n').count() + 1)
+    let line = |i: usize| source[..i].matches('\n').count() + 1;
+    let first = line(*hits.first()?);
+    let last = line(*hits.last()?);
+    (first == last).then_some(first)
 }
 
 fn fence(text: &str) -> String {

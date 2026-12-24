@@ -22,4 +22,4 @@ jobs:
           PYTHONUTF8: "1"
       - name: Rust version
         working-directory: rust
-        run: cargo test --locked
+        run: cargo run --locked -- --selftest

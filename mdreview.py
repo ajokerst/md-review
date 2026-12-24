@@ -464,26 +464,27 @@ def save_review(doc_path: str, data: dict) -> Path:
 # --------------------------------------------------------------------------
 
 def locate_line(source: str, quote: str) -> int | None:
-    """Best-effort source line number for a quoted passage."""
+    """Source line number for a quoted passage.
+
+    None when it is not found, or when it appears on more than one line: the
+    review stores the text, not its place, so any number would be a guess.
+    """
     if not quote:
         return None
     q = quote.strip()
     if not q:
         return None
-    idx = source.find(q)
-    if idx == -1:
+    hits = [m.start() for m in re.finditer(re.escape(q), source)]
+    if not hits:
         collapsed = re.sub(r"\s+", " ", q)
-        idx = source.find(collapsed)
-    if idx == -1:
+        hits = [m.start() for m in re.finditer(re.escape(collapsed), source)]
+    if not hits:
         words = re.findall(r"\w+", q)
         if len(words) >= 3:
             probe = r"\W+".join(re.escape(w) for w in words[:8])
-            m = re.search(probe, source)
-            if m:
-                idx = m.start()
-    if idx == -1:
-        return None
-    return source.count("\n", 0, idx) + 1
+            hits = [m.start() for m in re.finditer(probe, source)]
+    lines = {source.count("\n", 0, i) + 1 for i in (hits[:1] + hits[-1:])}
+    return lines.pop() if len(lines) == 1 else None
 
 
 def _fence(text: str) -> str:
@@ -3225,6 +3226,9 @@ def selftest() -> int:
     check("handles rendered text without markers",
           locate_line(SAMPLE, "reporting layer computes margin") is not None)
     check("returns None for absent text", locate_line(SAMPLE, "zzz not present zzz") is None)
+    twice = "# A\n\nThe limit is 30 seconds.\n\n# B\n\nThe limit is 30 seconds.\n"
+    check("no line number for text that appears twice", locate_line(twice, "limit is 30 seconds") is None)
+    check("two matches on one line still give the line", locate_line("x\nab ab\n", "ab") == 2)
 
     print("\nreview round-trip")
     import tempfile
