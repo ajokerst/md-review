@@ -153,7 +153,10 @@ pub fn selftest() -> i32 {
 
     t.line("\nreview round-trip");
     let td = tempfile::tempdir().expect("tempdir");
-    let dir = td.path();
+    // The app resolves paths when it opens a file, and Windows may hand out a short
+    // (8.3) temp path, so start from the resolved one.
+    let real = dunce::canonicalize(td.path()).expect("tempdir path");
+    let dir = real.as_path();
     let doc = dir.join("spec.md");
     std::fs::write(&doc, SAMPLE).unwrap();
     let doc_s = doc.to_string_lossy().into_owned();
